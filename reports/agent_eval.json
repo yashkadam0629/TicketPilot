@@ -1,0 +1,16 @@
+{
+  "tickets": 3080,
+  "automation_rate": 0.7451,
+  "escalation_rate": 0.2549,
+  "auto_reply_intent_accuracy": 0.9778,
+  "auto_reply_queue_accuracy": 0.9978,
+  "auto_reply_grounded_in_right_article": 0.9965,
+  "critical_tickets": 240,
+  "critical_reaching_human": 0.9958,
+  "escalation_reasons": {
+    "critical": 244,
+    "low_confidence": 515
+  },
+  "avg_latency_ms": 1.64,
+  "threshold": 0.65
+}

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketPilot · Support Console</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9; --surface: #ffffff; --border: #e3e5e8;
+    --text: #191919; --text-2: #666666; --accent: #257de0;
+    --good: #008a17; --warn: #b26b00; --crit: #c8312f; --chip: #eef3fb;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg: #111214; --surface: #191919; --border: #2c2e33;
+      --text: #efefef; --text-2: #9c9c9c; --accent: #338ced; --good: #0aac23;
+      --warn: #d28e05; --crit: #eb6263; --chip: #1f2a3a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+  header h1 span { color: var(--accent); }
+  #health { color: var(--text-2); font-size: 12px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 40px; display: grid;
+    grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--text-2);
+    margin: 0 0 12px; font-weight: 600; }
+  .full { grid-column: 1 / -1; }
+  textarea { width: 100%; min-height: 96px; resize: vertical; padding: 10px 12px; font: inherit;
+    color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); padding: 6px 12px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+    padding: 8px 18px; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .sample { font-size: 12px; background: var(--chip); border-color: transparent; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 14px; }
+  .tile .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .l { color: var(--text-2); font-size: 12px; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; margin-bottom: 12px; }
+  .kv div:nth-child(odd) { color: var(--text-2); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 99px;
+    font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+  .p-critical { color: var(--crit); } .p-high { color: var(--warn); } .p-normal { color: var(--text-2); }
+  .a-auto_reply { color: var(--good); } .a-escalate { color: var(--crit); }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; width: 160px;
+    display: inline-block; vertical-align: middle; margin-right: 8px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .reply { background: var(--bg); border-left: 3px solid var(--accent); padding: 10px 12px;
+    border-radius: 6px; white-space: pre-wrap; }
+  .muted { color: var(--text-2); font-size: 12px; }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--text-2); font-size: 12px; }
+  ol.trace { margin: 6px 0 0; padding-left: 20px; font-size: 12px; color: var(--text-2); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--text-2); font-weight: 600; font-size: 12px;
+    border-bottom: 1px solid var(--border); padding: 6px 8px; }
+  td { border-bottom: 1px solid var(--border); padding: 7px 8px; vertical-align: top; }
+  td button { white-space: nowrap; font-size: 12px; padding: 3px 9px; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  .empty { color: var(--text-2); padding: 18px 0; text-align: center; }
+  .filters { display: flex; gap: 6px; margin-bottom: 10px; }
+  .filters button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ticket<span>Pilot</span> · Support Console</h1>
+  <div id="health">connecting…</div>
+</header>
+<main>
+  <section class="tiles full" id="tiles"></section>
+
+  <section class="card">
+    <h2>New ticket</h2>
+    <textarea id="text" placeholder="Paste a customer message…"></textarea>
+    <div class="row">
+      <button class="primary" id="send">Run agent</button>
+      <span class="muted">Ctrl + Enter</span>
+    </div>
+    <div class="row" id="samples"></div>
+  </section>
+
+  <section class="card" id="result">
+    <h2>Agent decision</h2>
+    <div class="empty">Submit a ticket to see how the agent classifies, routes and answers it.</div>
+  </section>
+
+  <section class="card full">
+    <h2>Ticket log</h2>
+    <div class="filters">
+      <button data-f="" class="on">All</button>
+      <button data-f="escalate">Escalated</button>
+      <button data-f="auto_reply">Auto-resolved</button>
+    </div>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+const SAMPLES = [
+  "My new card still hasn't arrived, it's been over a week",
+  "I see a payment from a shop I've never heard of on my statement!!",
+  "why was I charged a fee for taking out cash at the atm",
+  "The ATM only gave me 2000 but my account shows 5000 withdrawn",
+  "how long does a transfer to the UK take?",
+  "I lost my wallet with my card in it",
+  "my top up isnt showing, I used card 4111 1111 1111 1111",
+];
+let filter = "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const pct = (x) => (x * 100).toFixed(1) + "%";
+const ICON = {critical: "▲", high: "●", normal: "○", auto_reply: "✓", escalate: "⇪"};
+const badge = (kind, value, label) =>
+  `<span class="badge ${kind}-${value}">${ICON[value] || ""} ${esc(label || value.replace("_", " "))}</span>`;
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+  return r.json();
+}
+
+function renderResult(t) {
+  $("result").innerHTML = `
+    <h2>Agent decision</h2>
+    <div class="kv">
+      <div>Action</div><div>${badge("a", t.action, t.action === "auto_reply" ? "Auto-replied" : "Escalated to human")}</div>
+      <div>Why</div><div>${esc(t.reason)}</div>
+      <div>Intent</div><div><b>${esc(t.intent_label)}</b></div>
+      <div>Confidence</div><div><span class="bar"><i style="width:${t.confidence * 100}%"></i></span>${pct(t.confidence)}</div>
+      <div>Queue</div><div>${esc(t.queue_label)}</div>
+      <div>Priority / SLA</div><div>${badge("p", t.priority)} &nbsp;first response within ${t.sla_hours} h</div>
+      ${t.redacted.length ? `<div>Redacted</div><div>${esc(t.redacted.join(", "))}</div>` : ""}
+    </div>
+    <div class="muted">Sent to customer</div>
+    <div class="reply">${esc(t.reply)}</div>
+    ${t.draft_for_agent ? `<details><summary>Suggested reply for the human agent</summary><div class="reply">${esc(t.draft_for_agent)}</div></details>` : ""}
+    <details><summary>Sources (${t.sources.length}) · alternatives · tool trace · ${t.latency_ms} ms · ${esc(t.provider)}</summary>
+      <ol class="trace">${t.sources.map(s => `<li>${esc(s.article_id)} · ${esc(s.title)} (score ${s.score})</li>`).join("")}</ol>
+      <ol class="trace">${t.alternatives.map(a => `<li>${esc(a.label)} – ${pct(a.confidence)}</li>`).join("")}</ol>
+      <ol class="trace">${t.trace.map(s => `<li><b>${esc(s.step)}</b> → ${esc(JSON.stringify(s.output))}</li>`).join("")}</ol>
+    </details>`;
+}
+
+async function refresh() {
+  const [s, rows] = await Promise.all([api("/stats"), api(`/tickets?limit=25${filter ? "&action=" + filter : ""}`)]);
+  $("tiles").innerHTML = [
+    [s.total, "Tickets handled"],
+    [pct(s.automation_rate), "Auto-resolved"],
+    [s.open_escalations + s.open_follow_ups, "Open for human review"],
+    [s.avg_latency_ms + " ms", "Avg. agent latency"],
+  ].map(([v, l]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  $("log").innerHTML = rows.length ? `<table>
+    <thead><tr><th>Ticket</th><th>Intent</th><th>Queue</th><th>Priority</th><th>Action</th><th class="num">Conf.</th><th>Status</th></tr></thead>
+    <tbody>${rows.map(t => `<tr>
+      <td>${esc(t.text.slice(0, 70))}${t.text.length > 70 ? "…" : ""}</td>
+      <td>${esc(t.intent_label)}</td><td>${esc(t.queue_label)}</td>
+      <td>${badge("p", t.priority)}</td><td>${badge("a", t.action, t.action === "auto_reply" ? "auto" : "escalated")}</td>
+      <td class="num">${pct(t.confidence)}</td>
+      <td>${t.status === "open" ? `<button data-resolve="${t.ticket_id}">Mark resolved</button>` : "resolved"}</td>
+    </tr>`).join("")}</tbody></table>` : `<div class="empty">No tickets yet.</div>`;
+}
+
+async function send() {
+  const text = $("text").value.trim();
+  if (text.length < 3) return;
+  $("send").disabled = true;
+  try {
+    renderResult(await api("/tickets", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text})}));
+    await refresh();
+  } catch (e) {
+    $("result").innerHTML = `<h2>Agent decision</h2><div class="empty">Error: ${esc(e.message)}</div>`;
+  } finally { $("send").disabled = false; }
+}
+
+$("send").onclick = send;
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); });
+$("samples").innerHTML = SAMPLES.map((s, i) => `<button class="sample" data-i="${i}">${esc(s.length > 38 ? s.slice(0, 36) + "…" : s)}</button>`).join("");
+$("samples").onclick = (e) => { const i = e.target.dataset.i; if (i !== undefined) { $("text").value = SAMPLES[i]; send(); } };
+document.querySelector(".filters").onclick = (e) => {
+  if (e.target.dataset.f === undefined) return;
+  filter = e.target.dataset.f;
+  document.querySelectorAll(".filters button").forEach(b => b.classList.toggle("on", b === e.target));
+  refresh();
+};
+$("log").onclick = async (e) => {
+  const id = e.target.dataset.resolve;
+  if (id) { await api(`/tickets/${id}/resolve`, {method: "POST"}); refresh(); }
+};
+api("/health").then(h => $("health").textContent =
+  `model: ${h.model} · LLM: ${h.llm} · auto-reply threshold: ${pct(h.threshold)} · ${h.kb_chunks} KB passages`)
+  .catch(() => $("health").textContent = "API not reachable");
+refresh();
+</script>
+</body>
+</html>
